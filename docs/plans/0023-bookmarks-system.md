@@ -188,7 +188,7 @@ Done once, before the weekly job's first scheduled run.
 2. **Get the phone's open tabs into a bookmark folder.** On the phone, long-press the tab-switcher button from a real page and choose "Add bookmarks for N tabs" (confirmed available on the user's phone, 2026-10-28), saving into a dated folder under `Mobile Bookmarks`. Fallback: on a workstation, History → tabs from other devices → open the phone's tabs → "Bookmark all tabs".
 3. **Seed the worksheet.** Run the job once by hand so the note lists every existing bookmark plus every tab-dump link as unfiled, with suggestions.
 4. **Agent triage.** An agent fills `File to` for everything: obvious discards first (exact duplicates, links already bookmarked, search-result pages, login and checkout pages, social feeds, tracking redirects), then a scheme folder and cleaned title for the rest. Uncertain items are left blank with a short reason so the user can decide quickly.
-5. **User review.** The user skims the decisions (sorted so discards and uncertain items are easy to scan) and edits any.
+5. **User review.** The user reviews in the browser after the import, not in the vault note (decided 2026-10-28: a table of links is no help for judging bookmarks). The safety export before the import is the undo.
 6. **Build and import** as above. Close the phone's tabs once the import has synced.
 7. **Verify** on the always-on host: count matches the manifest; checks clean.
 
@@ -205,6 +205,7 @@ Import `latest.html` into the secondary browser when its bookmarks need refreshi
 - Agent filing happens in the vault note; decisions reach the browser through a generated import or by hand.
 - Bookmark actions surface in the daily brief; failures too.
 - The vault note includes every folder; query strings are stripped there.
+- The vault note is the agents' surface. The user reviews and prunes bookmarks in the browser, not in the note (2026-10-28).
 - Permission fallback: Full Disk Access to one single-purpose helper on the always-on host.
 
 ## Calls made by the planner (user can override)
