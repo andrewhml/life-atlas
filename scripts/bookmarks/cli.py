@@ -7,7 +7,9 @@ import os
 import sys
 from datetime import date
 
-from scripts.bookmarks import model, netscape, rules, worksheet
+from dataclasses import asdict
+
+from scripts.bookmarks import build_import, model, netscape, rules, worksheet
 from scripts.bookmarks.decisions import Decision, load_decisions, merge, parse_cell, save_decisions
 from scripts.bookmarks.settings import load_settings
 
@@ -108,6 +110,25 @@ def cmd_worksheet(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_build_import(args: argparse.Namespace) -> int:
+    settings = load_settings(args.settings)
+    decisions = load_decisions(settings.decisions_path)
+    errors = build_import.validate(decisions, settings)
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        print("refusing to build an import with invalid decisions", file=sys.stderr)
+        return 2
+    roots = model.load_bookmarks(args.bookmarks)
+    tree, manifest = build_import.apply_decisions(roots, decisions, settings)
+    stamp = date.today().isoformat()
+    os.makedirs(settings.outputs_dir, exist_ok=True)
+    _write(os.path.join(settings.outputs_dir, f"import_{stamp}.html"), netscape.to_netscape_html(tree))
+    _write(os.path.join(settings.outputs_dir, f"import_{stamp}.manifest.json"),
+           json.dumps(asdict(manifest), indent=1, ensure_ascii=False))
+    print(json.dumps(asdict(manifest), indent=1, ensure_ascii=False))
+    return 0
+
+
 def _cell_text(text: str, key: str) -> str:
     for line in text.splitlines():
         if line.startswith(f"| {key} |"):
@@ -132,6 +153,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--settings", required=True)
     p.add_argument("--bookmarks", required=True, help="path to a COPY of the Chromium Bookmarks file")
     p.set_defaults(func=cmd_worksheet)
+    p = sub.add_parser("build-import", help="apply decisions to a fresh copy and write an importable HTML file")
+    p.add_argument("--settings", required=True)
+    p.add_argument("--bookmarks", required=True, help="path to a FRESH COPY of the Chromium Bookmarks file")
+    p.set_defaults(func=cmd_build_import)
     return parser
 
 
