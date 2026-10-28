@@ -1,6 +1,6 @@
 # Plan 0023: Bookmarks system: one organization, agent-assisted filing, surfaced in the daily brief
 
-**Status:** Draft
+**Status:** In Progress
 **Issue:** none
 **Created:** 2026-10-28
 
@@ -210,7 +210,7 @@ Import `latest.html` into the secondary browser when its bookmarks need refreshi
 - Retention: 12 weekly + monthly for a year.
 - Decisions keyed by bookmark GUID and persisted in the cloud drive, not only in the note.
 - The site → folder map learns from the user's own filing; no AI suggestions inside the job.
-- Code in this repo (`scripts/bookmarks/`), run from the always-on host's clone; private settings (LAN ranges, retired hostnames, expected client folders, paths, site map) in the cloud drive `config/atlas/bookmarks.yaml`.
+- Code in this repo (`scripts/bookmarks/`), run from the always-on host's clone; private settings (LAN ranges, retired hostnames, expected client folders, paths, site map) in the cloud drive `config/atlas/bookmarks.json` (JSON rather than YAML so the tooling needs only the Python standard library).
 - Secondary browser refreshed by manual import.
 
 ## Left to the builder
