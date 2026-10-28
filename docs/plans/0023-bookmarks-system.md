@@ -86,6 +86,9 @@ Rules:
 7. **Self-hosted services use their stable private (tailnet) names**, never raw LAN IPs or retired public hostnames.
 8. **Browser-internal links** (`chrome://`, `brave://`) and bookmarklets (`javascript:`) live in `Tools/` and may not work in every browser.
 9. **Two inboxes, one flow.** `Inbox/` (desktop) and `Mobile Bookmarks/` (phone) are both "unfiled" and are triaged together.
+10. **Product pages are wishlist items in `Gear/`.** Keep one link per product (drop duplicate tabs of the same item); the user prunes the wishlist, not the agent.
+11. **Videos are kept only when they are reference material** (a guide or tutorial worth returning to). Entertainment and news videos are discarded.
+12. **Code repositories go to `Learning/`.**
 
 Mapping from the vault's focus areas: Work → `Work/`; Travel, Health, Finance, Household, Learning → same-named folders; Personal → split into `Gaming/`, `Gear/`, `Maker/`, `Fun/`. `Inbox/`, `Tools/`, `Archive/` are utility folders.
 
