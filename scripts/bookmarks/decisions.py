@@ -23,6 +23,7 @@ class Decision:
     reason: str = ""
     source: str = ""
     decided: str = ""
+    origin: str = ""  # folder path of the bookmark when decided, e.g. "Mobile Bookmarks/Saved Tabs"
 
 
 def parse_cell(text: str, settings: Settings) -> Union[Decision, str]:

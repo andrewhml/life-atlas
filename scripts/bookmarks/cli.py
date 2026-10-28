@@ -5,7 +5,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import date
+from datetime import date, datetime
 
 from dataclasses import asdict
 
@@ -21,10 +21,19 @@ def _write(path: str, text: str) -> None:
     os.replace(tmp, path)
 
 
+def _free_stamp(directory: str, prefix: str, suffixes) -> str:
+    base = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    stamp, n = base, 1
+    while any(os.path.exists(os.path.join(directory, f"{prefix}{stamp}{sfx}")) for sfx in suffixes):
+        n += 1
+        stamp = f"{base}-{n}"
+    return stamp
+
+
 def cmd_snapshot(args: argparse.Namespace) -> int:
     roots = model.load_bookmarks(args.bookmarks)
     os.makedirs(args.out_dir, exist_ok=True)
-    stamp = date.today().isoformat()
+    stamp = _free_stamp(args.out_dir, "bookmarks_", (".html", ".json"))  # never overwrite an earlier restore point
     _write(os.path.join(args.out_dir, f"bookmarks_{stamp}.html"), netscape.to_netscape_html(roots))
     snap = netscape.snapshot_json(roots)
     _write(os.path.join(args.out_dir, f"bookmarks_{stamp}.json"), json.dumps(snap, indent=1, ensure_ascii=False))
@@ -38,7 +47,8 @@ def all_urls(roots) -> list:
 
 def cmd_decide(args: argparse.Namespace) -> int:
     settings = load_settings(args.settings)
-    guids = [n.guid for n in all_urls(model.load_bookmarks(args.bookmarks))]
+    nodes = {n.guid: n for n in all_urls(model.load_bookmarks(args.bookmarks))}
+    guids = list(nodes)
     with open(args.batch, encoding="utf-8") as fh:
         batch = json.load(fh)
     today = date.today().isoformat()
@@ -52,7 +62,7 @@ def cmd_decide(args: argparse.Namespace) -> int:
         if isinstance(d, str):
             errors.append(f"{key}: {d}")
             continue
-        d.source, d.decided = "agent", today
+        d.source, d.decided, d.origin = "agent", today, model.origin_of(nodes[guid])
         incoming[guid] = d
     if errors:
         print("\n".join(errors), file=sys.stderr)
@@ -73,6 +83,7 @@ def cmd_worksheet(args: argparse.Namespace) -> int:
     unfiled, filed = worksheet.unfiled_and_filed(roots)
     keys = model.key_map([n.guid for n in unfiled + filed])
     by_key = {k: g for g, k in keys.items()}
+    node_by_guid = {n.guid: n for n in unfiled + filed}
 
     cell_errors, user = {}, {}
     if os.path.exists(settings.note_path):
@@ -81,6 +92,7 @@ def cmd_worksheet(args: argparse.Namespace) -> int:
         edits, errors = worksheet.harvest_note(text, settings, today)
         for key, d in edits.items():
             if key in by_key:
+                d.origin = model.origin_of(node_by_guid[by_key[key]])
                 user[by_key[key]] = d
             else:
                 errors.append(f"{key}: bookmark no longer exists")
@@ -93,8 +105,10 @@ def cmd_worksheet(args: argparse.Namespace) -> int:
             print(f"⚠️ {line}", file=sys.stderr)
 
     hits = rules.triage(unfiled, filed)
-    rule_decisions = {g: Decision("discard", None, None, h.reason, "rule", today) for g, h in hits.items()}
-    decisions = merge(merge(rule_decisions, load_decisions(settings.decisions_path)), user)
+    rule_decisions = {g: Decision("discard", None, None, h.reason, "rule", today, model.origin_of(node_by_guid[g]))
+                      for g, h in hits.items()}
+    stored = {g: d for g, d in load_decisions(settings.decisions_path).items() if d.source != "rule"}  # rules recomputed
+    decisions = merge(merge(rule_decisions, stored), user)
     save_decisions(settings.decisions_path, decisions)
 
     os.makedirs(os.path.dirname(settings.note_path) or ".", exist_ok=True)
@@ -119,14 +133,40 @@ def cmd_build_import(args: argparse.Namespace) -> int:
         print("refusing to build an import with invalid decisions", file=sys.stderr)
         return 2
     roots = model.load_bookmarks(args.bookmarks)
+    problems = _unharvested(settings, roots, decisions)
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        print("the vault note has edits not yet applied; run `worksheet` first, fix any ⚠️ rows, then rebuild",
+              file=sys.stderr)
+        return 2
     tree, manifest = build_import.apply_decisions(roots, decisions, settings)
-    stamp = date.today().isoformat()
+    broken = build_import.check_invariant(roots, tree, set(manifest.discarded_guids))
+    if broken or manifest.after != manifest.before - manifest.discarded:
+        print("\n".join(broken) or "count mismatch", file=sys.stderr)
+        print("refusing to write an import that would lose bookmarks", file=sys.stderr)
+        return 3
     os.makedirs(settings.outputs_dir, exist_ok=True)
+    stamp = _free_stamp(settings.outputs_dir, "import_", (".html", ".manifest.json"))
     _write(os.path.join(settings.outputs_dir, f"import_{stamp}.html"), netscape.to_netscape_html(tree))
     _write(os.path.join(settings.outputs_dir, f"import_{stamp}.manifest.json"),
            json.dumps(asdict(manifest), indent=1, ensure_ascii=False))
     print(json.dumps(asdict(manifest), indent=1, ensure_ascii=False))
     return 0
+
+
+def _unharvested(settings, roots, decisions) -> list:
+    """Errors for note edits that are invalid or not yet in decisions.json (read-only check)."""
+    if not os.path.exists(settings.note_path):
+        return []
+    with open(settings.note_path, encoding="utf-8") as fh:
+        edits, errors = worksheet.harvest_note(fh.read(), settings, date.today().isoformat())
+    unfiled, filed = worksheet.unfiled_and_filed(roots)
+    by_key = {k: g for g, k in model.key_map([n.guid for n in unfiled + filed]).items()}
+    for key, d in edits.items():
+        stored = decisions.get(by_key.get(key, ""))
+        if stored is None or (stored.action, stored.folder, stored.title) != (d.action, d.folder, d.title):
+            errors.append(f"{key}: edited in the note but not harvested")
+    return errors
 
 
 def _cell_text(text: str, key: str) -> str:

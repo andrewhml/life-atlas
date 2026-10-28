@@ -82,7 +82,10 @@ def resolve_key(key: str, guids: List[str]) -> Union[str, None]:
 
 
 def normalize_url(url: str) -> str:
-    parts = urlsplit(url.strip())
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        return url.strip()
     scheme = parts.scheme.lower()
     if scheme in ("http", "https"):
         scheme = "https"
@@ -95,6 +98,13 @@ def normalize_url(url: str) -> str:
     return urlunsplit((scheme, host, path, query, ""))
 
 
+def origin_of(node: "Node") -> str:
+    return "/".join(node.path)
+
+
 def strip_query(url: str) -> str:
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return url
     return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))

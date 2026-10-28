@@ -80,9 +80,13 @@ def triage(candidates: List[Node], existing: List[Node]) -> Dict[str, RuleHit]:
     hits: Dict[str, RuleHit] = {}
     for node in candidates:
         raw = node.url or ""
-        parts = urlsplit(raw)
+        try:
+            parts = urlsplit(raw)
+            parts.port  # raises ValueError on a malformed host or port
+        except ValueError:
+            parts = None
         reason: Optional[str] = None
-        if _not_web(parts):
+        if parts is None or _not_web(parts):
             reason = "not a web page"
         else:
             norm = normalize_url(raw)

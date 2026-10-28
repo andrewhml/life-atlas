@@ -24,15 +24,26 @@ def esc(text: str) -> str:
     return " ".join((text or "").split()).replace("|", r"\|")
 
 
+def esc_title(text: str) -> str:
+    """Table-safe and vault-safe: no wikilinks or tags created from bookmark titles."""
+    return esc(text).replace("[", r"\[").replace("]", r"\]").replace("#", r"\#")
+
+
 def unesc(text: str) -> str:
     return text.replace(r"\|", "|").strip()
 
 
 def _link(url: str) -> str:
     stripped = strip_query(url or "")
-    host = urlsplit(stripped).netloc.lower()
-    site = host[4:] if host.startswith("www.") else (host or stripped)
-    return f"[{esc(site)}]({quote(stripped, safe=':/%#?=&@~+,;')})"
+    try:
+        parts = urlsplit(stripped)
+        host = parts.netloc.lower()
+    except ValueError:
+        parts, host = None, ""
+    if parts is None or parts.scheme not in ("http", "https"):
+        return esc_title(((parts.scheme + ":") if parts and parts.scheme else stripped)[:20])
+    site = host[4:] if host.startswith("www.") else host
+    return f"[{esc_title(site)}]({quote(stripped, safe=':/%#?=&@~+,;')})"
 
 
 def _added(webkit_us: int) -> str:
@@ -74,7 +85,7 @@ def render_note(roots: Dict[str, Node], decisions: Dict[str, Decision], rule_hit
         if k in cell_errors:
             shown, err = cell_errors[k]
             why = f"⚠️ {err}"
-        return f"| {k} | {esc(n.name)} | {_link(n.url)} | {esc(why)} | {_cell(rendered, shown)} |"
+        return f"| {k} | {esc_title(n.name)} | {_link(n.url)} | {esc(why)} | {_cell(rendered, shown)} |"
 
     keep, undecided, discard = [], [], {}
     for n in unfiled:
@@ -110,7 +121,7 @@ def render_note(roots: Dict[str, Node], decisions: Dict[str, Decision], rule_hit
             rendered = format_cell(d) if d else ""
             k = keys[n.guid]
             shown = cell_errors[k][0] if k in cell_errors else None
-            out.append(f"| {k} | {esc(n.name)} | {_link(n.url)} | {_added(n.date_added)} | {_cell(rendered, shown)} |")
+            out.append(f"| {k} | {esc_title(n.name)} | {_link(n.url)} | {_added(n.date_added)} | {_cell(rendered, shown)} |")
         out.append("")
     return "\n".join(out)
 
@@ -130,9 +141,15 @@ def harvest_note(text: str, settings: Settings, today: str) -> Tuple[Dict[str, D
             continue
         if cols is None or set("".join(cells)) <= set("-: "):
             continue
-        if "File to" not in cols or len(cells) != len(cols):
+        if "File to" not in cols or len(cells) < len(cols):
             continue
-        key, cell = cells[0], cells[cols.index("File to")]
+        idx = cols.index("File to")
+        if len(cells) > len(cols):
+            if idx != len(cols) - 1:
+                errors.append(f"{cells[0]}: row has extra | characters; escape them as \\|")
+                continue
+            cells = cells[:idx] + ["|".join(cells[idx:])]  # an unescaped | typed in File to (Folder | New title)
+        key, cell = cells[0], cells[idx]
         m = MARKER.search(cell)
         current = unesc(MARKER.sub("", cell))
         if m and current == unesc(m.group(1)):

@@ -9,7 +9,9 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Tuple
 
 from scripts.bookmarks.decisions import Decision, parse_cell
-from scripts.bookmarks.model import Node, iter_urls
+from scripts.bookmarks.model import Node, iter_urls, normalize_url, origin_of
+
+DEDUPE_REASONS = ("already bookmarked", "duplicate tab")
 from scripts.bookmarks.settings import Settings
 
 
@@ -22,6 +24,9 @@ class Manifest:
     discarded: int = 0
     to_inbox: int = 0
     missing: List[str] = field(default_factory=list)
+    moved_since_decided: List[str] = field(default_factory=list)
+    kept_no_twin: List[str] = field(default_factory=list)
+    discarded_guids: List[str] = field(default_factory=list)
     created_folders: List[str] = field(default_factory=list)
     removed_empty_folders: List[str] = field(default_factory=list)
 
@@ -100,16 +105,34 @@ def apply_decisions(roots: Dict[str, Node], decisions: Dict[str, Decision],
     m = Manifest(before=_count(out))
     idx = _index(out)
     bar = out["bar"]
+
+    # Only act on decisions whose bookmark is still where it was when decided.
+    active: Dict[str, Decision] = {}
     for guid, d in decisions.items():
         if d.action == "undecided":
             continue
         if guid not in idx:
             m.missing.append(guid)
-            continue
+        elif d.origin and origin_of(idx[guid][1]) != d.origin:
+            m.moved_since_decided.append(guid)
+        else:
+            active[guid] = d
+
+    # A rule's dedupe discard only stands if a twin survives the import.
+    discarding = {g for g, d in active.items() if d.action == "discard"}
+    surviving = {normalize_url(n.url) for g, (_, n) in idx.items() if g not in discarding and n.url}
+    for g in sorted(discarding):
+        d = active[g]
+        if d.source == "rule" and d.reason in DEDUPE_REASONS and normalize_url(idx[g][1].url or "") not in surviving:
+            m.kept_no_twin.append(g)
+            del active[g]
+
+    for guid, d in active.items():
         parent, node = idx[guid]
         if d.action == "discard":
             parent.children.remove(node)
             m.discarded += 1
+            m.discarded_guids.append(guid)
             continue
         target = _ensure_folder(bar, d.folder, settings, m)
         if d.title and d.title != node.name:
@@ -142,6 +165,24 @@ def apply_decisions(roots: Dict[str, Node], decisions: Dict[str, Decision],
     bar.children = [c for c in bar.children if not (c.kind == "folder" and c.name == "Inbox" and not c.children)]
     m.after = _count(out)
     return out, m
+
+
+def _guids(roots: Dict[str, Node]) -> set:
+    return {n.guid for k in ("bar", "other", "mobile") for n in iter_urls(roots[k])}
+
+
+def check_invariant(before: Dict[str, Node], after: Dict[str, Node], discarded: set) -> List[str]:
+    """Every bookmark in `before` is either in `after` or deliberately discarded, and nothing is added."""
+    b, a = _guids(before), _guids(after)
+    errors = []
+    lost = b - a - discarded
+    if lost:
+        errors.append(f"{len(lost)} bookmark(s) lost without a discard decision: {sorted(lost)[:5]}")
+    if a - b:
+        errors.append(f"{len(a - b)} bookmark(s) appeared from nowhere")
+    if discarded & a:
+        errors.append(f"{len(discarded & a)} discarded bookmark(s) still present")
+    return errors
 
 
 def _strip_urls(folder: Node) -> None:

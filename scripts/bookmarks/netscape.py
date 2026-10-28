@@ -2,12 +2,19 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from html import escape
 from typing import Dict, List
 
 from scripts.bookmarks.model import Node, iter_urls, short_key
 
 WEBKIT_EPOCH_OFFSET = 11644473600  # seconds between 1601-01-01 and 1970-01-01
+
+
+def escape(text: str) -> str:
+    """Escape for Chromium's bookmark importer, which only decodes &lt; &gt; &amp; &quot; &#39;
+    and reads one bookmark per line (so whitespace runs, including newlines, collapse to a space)."""
+    text = " ".join((text or "").split())
+    return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace('"', "&quot;").replace("'", "&#39;"))
 
 
 def unix_seconds(webkit_us: int) -> int:
