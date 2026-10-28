@@ -118,13 +118,22 @@ class MovedSinceDecidedTests(unittest.TestCase):
         self.assertEqual(m.discarded, 1)
 
     def test_dedupe_discard_kept_when_twin_gone(self):
-        # G(1) duplicates bar item ...0003; if that twin is discarded too, G(1) must survive.
+        # G(1) duplicates bar item ...0003; when every copy went only as a duplicate, one survives (the filed one).
         d = {G(1): Decision("discard", None, None, "already bookmarked", "rule", "2026-10-28", origin=TAB_ORIGIN),
-             "10000000-0000-4000-8000-000000000003": Decision("discard", None, None, "", "user", "2026-10-28",
-                                                              origin="Bookmarks Bar/Old Stuff")}
+             "10000000-0000-4000-8000-000000000003": Decision("discard", None, None, "duplicate tab", "rule",
+                                                              "2026-10-28", origin="Bookmarks Bar/Old Stuff")}
         _, m = apply_decisions(self.roots, d, self.s)
-        self.assertEqual(m.kept_no_twin, [G(1)])
+        self.assertEqual(m.kept_no_twin, ["10000000-0000-4000-8000-000000000003"])
         self.assertEqual(m.discarded, 1)
+
+    def test_dedupe_discard_follows_twin_judged_worthless(self):
+        # The twin was discarded on its merits (by a person, an agent, or a non-dedupe rule): the url goes.
+        for source, reason in (("user", ""), ("agent", ""), ("rule", "search results")):
+            d = {G(1): Decision("discard", None, None, "already bookmarked", "rule", "2026-10-28", origin=TAB_ORIGIN),
+                 "10000000-0000-4000-8000-000000000003": Decision("discard", None, None, reason, source, "2026-10-28",
+                                                                  origin="Bookmarks Bar/Old Stuff")}
+            _, m = apply_decisions(self.roots, d, self.s)
+            self.assertEqual((m.kept_no_twin, m.discarded), ([], 2), source)
 
     def test_worksheet_drops_stale_rule_decisions(self):
         env = _Env()

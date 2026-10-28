@@ -118,13 +118,19 @@ def apply_decisions(roots: Dict[str, Node], decisions: Dict[str, Decision],
         else:
             active[guid] = d
 
-    # A rule's dedupe discard only stands if a twin survives the import.
+    # A rule's dedupe discard stands if a twin survives the import or a twin was discarded on its merits;
+    # when every copy went only as a duplicate, one copy (filed first) is kept.
+    def dedupe(d: Decision) -> bool:
+        return d.source == "rule" and d.reason in DEDUPE_REASONS
+
     discarding = {g for g, d in active.items() if d.action == "discard"}
     surviving = {normalize_url(n.url) for g, (_, n) in idx.items() if g not in discarding and n.url}
-    for g in sorted(discarding):
-        d = active[g]
-        if d.source == "rule" and d.reason in DEDUPE_REASONS and normalize_url(idx[g][1].url or "") not in surviving:
+    judged = {normalize_url(idx[g][1].url or "") for g in discarding if not dedupe(active[g])}
+    for g in sorted(discarding, key=lambda g: (idx[g][1].path[:1] != ("Bookmarks Bar",), g)):
+        url = normalize_url(idx[g][1].url or "")
+        if dedupe(active[g]) and url not in surviving and url not in judged:
             m.kept_no_twin.append(g)
+            surviving.add(url)
             del active[g]
 
     for guid, d in active.items():
