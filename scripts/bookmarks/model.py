@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import Dict, Iterator, List, Optional, Tuple
+from typing import Dict, Iterator, List, Optional, Tuple, Union
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 ROOTS = (("bar", "bookmark_bar", "Bookmarks Bar"),
@@ -60,6 +60,25 @@ def iter_urls(root: Node) -> Iterator[Node]:
 
 def short_key(guid: str) -> str:
     return guid.replace("-", "")[:8]
+
+
+def key_map(guids: List[str]) -> Dict[str, str]:
+    """Shortest unique dashless prefix per guid, never shorter than 8 characters."""
+    flat = {g: g.replace("-", "") for g in guids}
+    out = {}
+    for g, f in flat.items():
+        n = 8
+        while n < len(f) and any(o != g and flat[o].startswith(f[:n]) for o in flat):
+            n += 1
+        out[g] = f[:n]
+    return out
+
+
+def resolve_key(key: str, guids: List[str]) -> Union[str, None]:
+    """Return the guid a key names (full guid, dashless guid or unique prefix); None if unknown or ambiguous."""
+    k = key.strip().replace("-", "").lower()
+    matches = [g for g in guids if g.replace("-", "").lower().startswith(k)] if len(k) >= 8 else []
+    return matches[0] if len(matches) == 1 else None
 
 
 def normalize_url(url: str) -> str:

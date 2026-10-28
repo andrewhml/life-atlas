@@ -27,6 +27,13 @@ class ModelTests(unittest.TestCase):
     def test_short_key(self):
         self.assertEqual(model.short_key("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"), "0f1e2d3c")
 
+    def test_key_map_unique_and_short_when_possible(self):
+        keys = model.key_map(["abcdef12-0000-0000-0000-000000000001", "abcdef12-0000-0000-0000-000000000002",
+                              "12345678-0000-0000-0000-000000000003"])
+        self.assertEqual(keys["12345678-0000-0000-0000-000000000003"], "12345678")
+        self.assertEqual(len(set(keys.values())), 3)
+        self.assertTrue(keys["abcdef12-0000-0000-0000-000000000001"].startswith("abcdef12"))
+
     def test_normalize_url_equivalence(self):
         self.assertEqual(
             model.normalize_url("http://www.example.com/a/?utm_source=x#top"),
