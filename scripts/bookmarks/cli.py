@@ -7,8 +7,8 @@ import os
 import sys
 from datetime import date
 
-from scripts.bookmarks import model, netscape
-from scripts.bookmarks.decisions import load_decisions, merge, parse_cell, save_decisions
+from scripts.bookmarks import model, netscape, rules, worksheet
+from scripts.bookmarks.decisions import Decision, load_decisions, merge, parse_cell, save_decisions
 from scripts.bookmarks.settings import load_settings
 
 
@@ -64,6 +64,58 @@ def cmd_decide(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_worksheet(args: argparse.Namespace) -> int:
+    settings = load_settings(args.settings)
+    roots = model.load_bookmarks(args.bookmarks)
+    today = date.today().isoformat()
+    unfiled, filed = worksheet.unfiled_and_filed(roots)
+    keys = model.key_map([n.guid for n in unfiled + filed])
+    by_key = {k: g for g, k in keys.items()}
+
+    cell_errors, user = {}, {}
+    if os.path.exists(settings.note_path):
+        with open(settings.note_path, encoding="utf-8") as fh:
+            text = fh.read()
+        edits, errors = worksheet.harvest_note(text, settings, today)
+        for key, d in edits.items():
+            if key in by_key:
+                user[by_key[key]] = d
+            else:
+                errors.append(f"{key}: bookmark no longer exists")
+        for line in errors:
+            key, _, err = line.partition(": ")
+            shown = _cell_text(text, key)
+            if key in by_key:
+                cell_errors[key] = (shown, err)
+        for line in errors:
+            print(f"⚠️ {line}", file=sys.stderr)
+
+    hits = rules.triage(unfiled, filed)
+    rule_decisions = {g: Decision("discard", None, None, h.reason, "rule", today) for g, h in hits.items()}
+    decisions = merge(merge(rule_decisions, load_decisions(settings.decisions_path)), user)
+    save_decisions(settings.decisions_path, decisions)
+
+    os.makedirs(os.path.dirname(settings.note_path) or ".", exist_ok=True)
+    _write(settings.note_path, worksheet.render_note(roots, decisions, hits, settings, today, cell_errors))
+    counts = {}
+    for n in unfiled:
+        a = decisions[n.guid].action if n.guid in decisions else "undecided"
+        counts[a] = counts.get(a, 0) + 1
+    reasons = {}
+    for h in hits.values():
+        reasons[h.reason] = reasons.get(h.reason, 0) + 1
+    print(f"unfiled {len(unfiled)}: {counts}; rule discards: {reasons}; user edits harvested: {len(user)}")
+    return 0
+
+
+def _cell_text(text: str, key: str) -> str:
+    for line in text.splitlines():
+        if line.startswith(f"| {key} |"):
+            cell = worksheet.CELL_SPLIT.split(line.strip().strip("|"))[-1]
+            return worksheet.unesc(worksheet.MARKER.sub("", cell))
+    return ""
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="bookmarks")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -76,6 +128,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bookmarks", required=True, help="path to a COPY of the Chromium Bookmarks file")
     p.add_argument("--batch", required=True, help='JSON object {"<key or guid>": "<File to cell>"}')
     p.set_defaults(func=cmd_decide)
+    p = sub.add_parser("worksheet", help="harvest note edits, apply rules, regenerate the vault note")
+    p.add_argument("--settings", required=True)
+    p.add_argument("--bookmarks", required=True, help="path to a COPY of the Chromium Bookmarks file")
+    p.set_defaults(func=cmd_worksheet)
     return parser
 
 
