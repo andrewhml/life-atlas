@@ -62,13 +62,13 @@ Local inference is **tiered by job weight**, so the always-on host stays low-pow
 
 - **Always-on inference host:** a 35B-class mixture-of-experts model (about 3B active parameters) on a local Ollama server bound to loopback only, loaded when a job needs it and unloaded after, for **privacy-sensitive** jobs that must not leave the host, the librarian included. No cloud involved.
 - **GPU workstation (heavy, wake-on-demand):** a desktop with a discrete GPU runs a larger model (32B-class) as a wake-on-demand endpoint over the private mesh. It sleeps when idle and **wakes itself on a schedule** (an OS wake-timer task) for the overnight batch window, then sleeps again — so the workstation is never load-bearing for uptime, but its GPU is there when a heavy or long-context job needs it.
-- **Routing (Hermes):** interactive/daytime → cloud Codex-OAuth; light/private → always-on local; heavy/long-context/overnight → GPU endpoint, falling back to the inference host's model if the GPU box is unreachable. Local endpoints bind to the **private mesh only** — never the LAN or public internet.
+- **Routing (Hermes):** interactive/daytime → cloud Codex-OAuth; light/private → always-on local; heavy/long-context/overnight → GPU endpoint, falling back to the inference host's model if the GPU box is unreachable. Local endpoints bind to the **private mesh only**, never the LAN or public internet.
 
 ---
 
 ## Content processing — the librarian
 
-A scheduled job on the inference host keeps the vault legible to agents and turns raw captures into useful notes, in two layers:
+A scheduled job keeps the vault legible to agents and turns raw captures into useful notes. Its layers are moving from the older host to the inference host:
 
 - **Deterministic (no LLM):** materializes index/MOC content so *file-reading* agents (not just the Obsidian app, where Dataview renders live) see fresh results; flags sync-conflict files; runs orphan and provenance audits — **report-only** (a raw file scan can't see all reachability, so it proposes, it doesn't act).
 - **Local-LLM content:** processes notes carrying a tri-state `processed` field (`pending` → dated when done; private tiers default to opt-in). It writes faithful, schema-constrained summaries and extracted action items **into the note's own sections**, stamps provenance (`maintained-by` + model tag), and **never destroys the raw note**. The model's instructions and output contract live in a versioned vault note, refined over time.
