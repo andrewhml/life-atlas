@@ -14,7 +14,7 @@ Plans of record live in the private **Metis** vault under `Ergon/Plans/` (`type:
 | **Codex CLI** | primary + secondary workstation | OpenAI Codex via ChatGPT OAuth | Coding agent; also the engine behind Hermes |
 | **Hermes** ([Nous Research](https://github.com/NousResearch/hermes-agent)) | always-on host | OpenAI Codex via OAuth (default runtime) | Autonomous agent: messaging gateway, scheduled jobs, overnight work |
 
-The always-on host is a repurposed older laptop kept awake and reachable over the private mesh (Tailscale). It runs the Hermes gateway, a headless copy of the knowledge vault on disk, local models for overnight batch work, and a scheduled git backup of the vault.
+The always-on host is a repurposed older laptop kept awake and reachable over the private mesh (Tailscale). It runs the Hermes gateway, a headless copy of the knowledge vault on disk, local models for overnight batch work, and a scheduled git backup of the vault. A second always-on machine, a compact desktop with 32 GB of unified memory (the **inference host**), serves the larger local model and runs the librarian.
 
 ---
 
@@ -60,19 +60,21 @@ Plus `Inbox/` (capture), `Home` (launchpad), `Meta` (operating manual + frontmat
 
 Local inference is **tiered by job weight**, so the always-on host stays low-power and stable while real GPU capability is still available on demand:
 
-- **Always-on host (small, always loaded):** a coding model + a general-instruct model (7B-class, quantized) on a local Ollama server, for light and **privacy-sensitive** jobs that must not leave the mesh. No cloud involved.
+- **Always-on inference host:** a 35B-class mixture-of-experts model (about 3B active parameters) on a local Ollama server bound to loopback only, loaded when a job needs it and unloaded after, for **privacy-sensitive** jobs that must not leave the host, the librarian included. No cloud involved.
 - **GPU workstation (heavy, wake-on-demand):** a desktop with a discrete GPU runs a larger model (32B-class) as a wake-on-demand endpoint over the private mesh. It sleeps when idle and **wakes itself on a schedule** (an OS wake-timer task) for the overnight batch window, then sleeps again — so the workstation is never load-bearing for uptime, but its GPU is there when a heavy or long-context job needs it.
-- **Routing (Hermes):** interactive/daytime → cloud Codex-OAuth; light/private → always-on local; heavy/long-context/overnight → GPU endpoint, falling back to the always-on small model if the GPU box is unreachable. Local endpoints bind to the **private mesh only** — never the LAN or public internet.
+- **Routing (Hermes):** interactive/daytime → cloud Codex-OAuth; light/private → always-on local; heavy/long-context/overnight → GPU endpoint, falling back to the inference host's model if the GPU box is unreachable. Local endpoints bind to the **private mesh only** — never the LAN or public internet.
 
 ---
 
 ## Content processing — the librarian
 
-A scheduled job on the always-on host keeps the vault legible to agents and turns raw captures into useful notes, in two layers:
+A scheduled job on the inference host keeps the vault legible to agents and turns raw captures into useful notes, in two layers:
 
 - **Deterministic (no LLM):** materializes index/MOC content so *file-reading* agents (not just the Obsidian app, where Dataview renders live) see fresh results; flags sync-conflict files; runs orphan and provenance audits — **report-only** (a raw file scan can't see all reachability, so it proposes, it doesn't act).
 - **Local-LLM content:** processes notes carrying a tri-state `processed` field (`pending` → dated when done; private tiers default to opt-in). It writes faithful, schema-constrained summaries and extracted action items **into the note's own sections**, stamps provenance (`maintained-by` + model tag), and **never destroys the raw note**. The model's instructions and output contract live in a versioned vault note, refined over time.
-- **Privacy-preserving orchestration:** the cloud-backed agent (Hermes) schedules and routes by passing file *pointers* to a local-model subprocess; raw private content is read only by the **local** model and never enters a cloud context. This is what makes processing the private tiers safe.
+- **Relationship stage (the only stage running on the inference host today):** the local model proposes parent (`up`), `related` and supersession links, plus a meeting's client and project. Deterministic evidence rules gate every proposal. Deterministic conventions and promoted evidence classes apply directly; everything else goes to a headless cloud reviewer that sees only default-readable notes (private tiers never leave the host, and notes that look like they contain a secret are screened out and never sent). Accepted changes are written with compare-and-swap writes, backed up, logged and undoable per run. The user's reverts are recorded so a rejected change is never proposed again, and repeated reverts pause the job until the user resumes it.
+- **Port in progress:** the deterministic and content layers are being ported from the older host and do not run anywhere until the port lands.
+- **Privacy-preserving orchestration:** on the older host, Hermes scheduled the job and passed file *pointers* to a local-model subprocess; on the inference host, the OS scheduler (launchd) runs it directly. Either way, raw private-tier content is read only by the **local** model and never enters a cloud context. This is what makes processing the private tiers safe.
 
 ---
 
