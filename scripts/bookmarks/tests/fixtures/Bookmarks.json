@@ -1,0 +1,31 @@
+{
+  "checksum": "00000000000000000000000000000000",
+  "roots": {
+    "bookmark_bar": {
+      "children": [
+        {"children": [
+          {"date_added": "13300000000000000", "guid": "10000000-0000-4000-8000-000000000001", "id": "11", "name": "Game Wiki", "type": "url", "url": "https://wiki.example.org/game"},
+          {"date_added": "13300000000000000", "guid": "10000000-0000-4000-8000-000000000002", "id": "12", "name": "Loadout Tool", "type": "url", "url": "https://tools.example.org/loadout"}
+        ], "date_added": "13300000000000000", "guid": "20000000-0000-4000-8000-000000000001", "id": "10", "name": "Gaming", "type": "folder"},
+        {"children": [
+          {"date_added": "13300000000000000", "guid": "10000000-0000-4000-8000-000000000003", "id": "21", "name": "Example A", "type": "url", "url": "https://example.com/a"}
+        ], "date_added": "13300000000000000", "guid": "20000000-0000-4000-8000-000000000002", "id": "20", "name": "Old Stuff", "type": "folder"}
+      ],
+      "date_added": "13300000000000000", "guid": "00000000-0000-4000-a000-000000000002", "id": "1", "name": "Bookmarks bar", "type": "folder"
+    },
+    "other": {"children": [], "date_added": "13300000000000000", "guid": "00000000-0000-4000-a000-000000000003", "id": "2", "name": "Other bookmarks", "type": "folder"},
+    "synced": {
+      "children": [
+        {"children": [
+          {"date_added": "13310000000000000", "guid": "30000000-0000-4000-8000-000000000001", "id": "41", "name": "Example A again", "type": "url", "url": "http://www.example.com/a/?utm_source=x"},
+          {"date_added": "13310000000000000", "guid": "30000000-0000-4000-8000-000000000002", "id": "42", "name": "search - Example Search", "type": "url", "url": "https://www.google.com/search?q=widgets"},
+          {"date_added": "13310000000000000", "guid": "30000000-0000-4000-8000-000000000003", "id": "43", "name": "Sign in", "type": "url", "url": "https://shop.example.net/login?next=/"},
+          {"date_added": "13310000000000000", "guid": "30000000-0000-4000-8000-000000000004", "id": "44", "name": "Setup Guide", "type": "url", "url": "https://example.org/guide/setup"},
+          {"date_added": "13310000000000000", "guid": "30000000-0000-4000-8000-000000000005", "id": "45", "name": "Travel Tips", "type": "url", "url": "https://travel.example.org/tips"}
+        ], "date_added": "13310000000000000", "guid": "40000000-0000-4000-8000-000000000001", "id": "40", "name": "Tabs 2026-10-28", "type": "folder"}
+      ],
+      "date_added": "13300000000000000", "guid": "00000000-0000-4000-a000-000000000004", "id": "3", "name": "Mobile bookmarks", "type": "folder"
+    }
+  },
+  "version": 1
+}

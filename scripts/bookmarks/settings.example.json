@@ -1,0 +1,7 @@
+{
+  "scheme": ["Inbox", "Work", "Gaming", "Gear", "Maker", "Fun", "Household", "Finance", "Health", "Travel", "Learning", "Tools", "Archive"],
+  "work_folders": ["Example Business", "Example Client", "Career"],
+  "decisions_path": "~/Atlas/config/bookmarks/decisions.json",
+  "outputs_dir": "~/Atlas/config/bookmarks",
+  "note_path": "~/Vaults/<vault>/Atlas/Notes/Life Atlas/Bookmarks.md"
+}
