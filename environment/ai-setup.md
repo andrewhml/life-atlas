@@ -10,11 +10,14 @@ Plans of record live in the private **Metis** vault under `Ergon/Plans/` (`type:
 
 | Agent | Runs on | Powered by | Role |
 |---|---|---|---|
-| **Claude Code** | primary + secondary workstation | Anthropic (this harness) | Coding, planning, repo + vault work |
-| **Codex CLI** | primary + secondary workstation | OpenAI Codex via ChatGPT OAuth | Coding agent; also the engine behind Hermes |
+| **Claude Code** | primary workstation + always-on host | Anthropic | Coding, planning, repo + vault work |
+| **Codex CLI** | primary workstation + always-on host | OpenAI Codex via ChatGPT OAuth | Coding agent; also the engine behind Hermes |
+| **Gemini** (Antigravity CLI) | primary workstation + always-on host | Google | Coding and writing agent |
 | **Hermes** ([Nous Research](https://github.com/NousResearch/hermes-agent)) | always-on host | OpenAI Codex via OAuth (default runtime) | Autonomous agent: messaging gateway, scheduled jobs, overnight work |
 
-The always-on host is a repurposed older laptop kept awake and reachable over the private mesh (Tailscale). It runs the Hermes gateway, a headless copy of the knowledge vault on disk, local models for overnight batch work, and a scheduled git backup of the vault.
+**One harness for all of them.** The shared rules and skills are edited in the vault, published to a private git repo after the owner approves, and copied to each agent when it starts. Setup and daily use: [`claude-setup.md`](./claude-setup.md).
+
+The always-on host is a small desktop kept awake and reachable over the private mesh (Tailscale). It is where the Hermes gateway runs, along with a headless copy of the knowledge vault on disk, local models for overnight batch work, and a scheduled git backup of the vault.
 
 ---
 
@@ -30,9 +33,9 @@ PRIVATE TIER — each agent's own runtime memory (fast index / scratch that poin
 ```
 
 - **Shared tier = the [Obsidian vault](#the-knowledge-vault).** This is where "memory built over time" lives and is shared across agents and devices.
-- **Private tier stays per-agent.** Hermes's built-in memory can't be relocated; it bridges to the vault via Hermes's bundled `obsidian` skill + `OBSIDIAN_VAULT_PATH`. Claude's harness memory is already markdown-with-frontmatter (vault-shaped). Codex reads the vault from the filesystem.
+- **Private tier stays per-agent.** Hermes's built-in memory can't be relocated; it bridges to the vault via Hermes's bundled `obsidian` skill + `OBSIDIAN_VAULT_PATH`. Claude's harness memory is already markdown-with-frontmatter (vault-shaped). Codex and Gemini read the vault from the filesystem.
 
-**Privacy boundary:** anything an agent reads is sent to its model provider (Codex/Hermes → OpenAI; Claude → Anthropic). Obsidian's end-to-end encryption protects against the sync vendor, **not** the LLM providers. So the vault carries an explicit denylist (in its `Meta` note): journals, personal-people notes, and health notes are opt-in only — never auto-context. Secrets never go in the vault (they live in the password manager).
+**Privacy boundary:** anything an agent reads is sent to its model provider (Codex/Hermes → OpenAI; Claude → Anthropic; Gemini → Google). Obsidian's end-to-end encryption protects against the sync vendor, **not** the LLM providers. So the vault carries an explicit denylist (in its `Meta` note): journals, personal-people notes, and health notes are opt-in only — never auto-context. Secrets never go in the vault (they live in the password manager).
 
 ---
 
@@ -84,7 +87,7 @@ Structured Life-Atlas data is being moved out of the cloud drive into clean vaul
 
 ## Pointers
 
-- Deep harness runbook: [`claude-setup.md`](./claude-setup.md)
+- Harness setup and runbook: [`claude-setup.md`](./claude-setup.md)
 - Brew/native app inventory: [`Brewfile`](./Brewfile), [`apps-manual.md`](./apps-manual.md)
 - NAS / backup target: [`nas-setup.md`](./nas-setup.md)
 - Device inventory (source for the vault migration): `~/Atlas/docs/gear/inventory.yaml`
