@@ -50,9 +50,9 @@ Direction is one-way: `$HOME` is the source of truth. The sync script copies for
 
 ---
 
-## 🤖 Claude Code (out-of-band)
+## 🤖 AI agent harness (out-of-band)
 
-Claude Code's `~/.claude/` config does NOT live under Atlas. It's a git clone of a private `claude-harness` repo, kept in sync across machines via a shell wrapper that runs `git pull --rebase --autostash` before launching Claude Code. Secrets live in macOS Keychain (referenced by per-server wrappers under `mcp-wrappers/`); per-machine runtime state (`sessions/`, `history.jsonl`, `cache/`, `settings.local.json`, telemetry, MCP auth, file-history) is gitignored and never travels.
+Claude Code's `~/.claude/` config does NOT live under Atlas. It's a git clone of a private `claude-harness` repo, kept in sync across machines by a script that runs each time an agent starts. The same repo carries the shared rules and skills for Codex, Gemini and Hermes. Secrets live in macOS Keychain; per-machine runtime state (`sessions/`, `history.jsonl`, `cache/`, `settings.local.json`, telemetry, MCP auth, file-history) is gitignored and never travels.
 
 ### Why out-of-band
 
@@ -64,7 +64,7 @@ Claude Code's `~/.claude/` config does NOT live under Atlas. It's a git clone of
 
 | Topic | File |
 |---|---|
-| Initial seeding, new-device clone, daily ops, wrapper, secret model | [`environment/claude-setup.md`](../environment/claude-setup.md) |
+| New-Mac setup, daily use, changing a rule or skill, secrets | [`environment/claude-setup.md`](../environment/claude-setup.md) |
 | Per-machine Keychain provisioning script | [`environment/setup-claude-secrets.sh`](../environment/setup-claude-secrets.sh) |
 
 The shell side of new-machine bring-up (zsh + git + ssh + terminal) lives in [`environment/shell-setup.md`](../environment/shell-setup.md); it precedes the Claude harness clone.
