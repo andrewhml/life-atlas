@@ -52,7 +52,7 @@ Direction is one-way: `$HOME` is the source of truth. The sync script copies for
 
 ## 🤖 AI agent harness (out-of-band)
 
-Claude Code's `~/.claude/` config does NOT live under Atlas. It's a git clone of a private `claude-harness` repo, kept in sync across machines by a script that runs each time an agent starts. The same repo carries the shared rules and skills for Codex, Gemini and Hermes. Secrets live in macOS Keychain; per-machine runtime state (`sessions/`, `history.jsonl`, `cache/`, `settings.local.json`, telemetry, MCP auth, file-history) is gitignored and never travels.
+Claude Code's `~/.claude/` config does NOT live under Atlas. It's a git clone of a private `agent-harness` repo, kept in sync across machines by a script that runs each time an agent starts. The same repo carries the shared rules and skills for Codex, Gemini and Hermes. Secrets live in macOS Keychain; per-machine runtime state (`sessions/`, `history.jsonl`, `cache/`, `settings.local.json`, telemetry, MCP auth, file-history) is gitignored and never travels.
 
 ### Why out-of-band
 

@@ -5,7 +5,7 @@ Runbook for keeping several AI coding agents (Claude Code, Codex, Gemini through
 **How it fits together:**
 
 - **The knowledge vault** holds the originals of the shared rules and skills, as notes the owner edits.
-- **A private git repo** (call it `<your-github>/claude-harness`) holds the approved versions, plus scripts, hooks and Claude Code settings. `~/.claude/` on each Mac is a clone of it.
+- **A private git repo** (call it `<your-github>/agent-harness`) holds the approved versions, plus scripts, hooks and Claude Code settings. `~/.claude/` on each Mac is a clone of it.
 - **A script in that repo, `agent-harness`**, publishes from the vault to the repo after the owner confirms, and refreshes each agent's copies when that agent starts.
 - **Copies, not symlinks.** Each agent reads plain files in its own folder, so a missing vault or a broken link can't stop it from starting.
 
@@ -22,7 +22,7 @@ You need: this repo cloned, SSH access to GitHub, and `brew` and `gh` installed.
 ```sh
 ssh -T git@github.com   # should print "Hi <your-github>!"
 [ -e ~/.claude ] && mv ~/.claude ~/.claude-before-clone-$(date -u +%Y%m%dT%H%M%SZ)
-git clone git@github.com:<your-github>/claude-harness.git ~/.claude
+git clone git@github.com:<your-github>/agent-harness.git ~/.claude
 ```
 
 **2. Install the apps** and, if the manifest lists any, the secrets:
@@ -89,7 +89,7 @@ Every Mac picks it up at each agent's next start. `approve --dry-run` shows the 
 Make a pull request to the harness repo from a separate worktree. Running agents read `~/.claude`, so don't switch branches there:
 
 ```sh
-git -C ~/.claude worktree add -b harness/<slug> ~/workspace/claude-harness-<slug> origin/main
+git -C ~/.claude worktree add -b harness/<slug> ~/workspace/agent-harness-<slug> origin/main
 ```
 
 ### Add an agent to a Mac that is already set up
@@ -108,7 +108,7 @@ They stay in that project's repo, in `.claude/skills/`. Codex and Gemini look in
 
 | What you see | What to do |
 |---|---|
-| "could not fetch claude-harness, using the installed version" | Nothing. The Mac is offline and the agent starts on what is installed. |
+| "could not fetch the agent-harness repo, using the installed version" | Nothing. The Mac is offline and the agent starts on what is installed. |
 | "was edited in place … Your version is saved" | The edit was made to a copy. Move it to the original in the vault, then approve it. |
 | "was not started" | `~/.claude` has a conflict in the approved files. Run `cd ~/.claude && git status` and resolve it. |
 | An agent must start right now | `command codex` (or `claude`, `agy`, `hermes`) skips the refresh once. |
